@@ -104,6 +104,6 @@ Dokumen ini berisi hasil pelaksanaan lima pengujian keamanan terhadap aplikasi *
 **Bukti Pengujian:**
 
 <img width="960" height="540" alt="Screenshot 2026-12-11 181231" src="https://github.com/user-attachments/assets/829413ef-8f53-4111-b620-67a48b1b69ef" />
-<img width="960" height="540" alt="Screenshot 2026-12-11 181444" src="https://github.com/user-attachments/assets/e83befa2-446e-446e-9d4e-b0cc6911aa13" />
+<img width="960" height="540" alt="Screenshot 2026-12-11 181444" src="https://github.com/user-attachments/assets/4175016f-6b28-4516-8aa2-442267bbb3b3" />
 
 **Analisis Keamanan:** Middleware `middlewares/studentAccess.js` memeriksa header `Sec-Fetch-Site` untuk memblokir mutasi data lintas situs (`cross-site`/`same-site`), sementara `middlewares/documentPdfUpload.js` memvalidasi tipe MIME `application/pdf`, batas ukuran maksimal 10 MB, serta struktur header `%PDF-` dan trailer `%%EOF` sebelum berkas dikirim ke worker ekstraksi teks.
