@@ -1,25 +1,25 @@
-# Diagram Structural — RuangPaham AI (Pertemuan 12)
+# Diagram Structural — RuangPaham AI
 
-Dokumen ini berisi pemodelan struktur statis sistem **RuangPaham AI** (`http://localhost:3000`) menggunakan notasi UML berbasis Mermaid yang memetakan skema basis data SQLite, arsitektur komponen MVC & keamanan, organisasi paket/folder proyek, serta topologi *deployment* lokal.
+Dokumen ini berisi pemodelan struktur statis sistem **RuangPaham AI** secara umum, mencakup struktur basis data SQLite, arsitektur komponen aplikasi, pengelompokan direktori kode sumber, serta topologi *deployment* lokal.
 
 ---
 
 ## Ringkasan Diagram Structural
 
-| Kode | Nama Diagram | Fokus Pemodelan | Komponen Kode Utama |
+| Kode | Nama Diagram | Fokus Pemodelan | Komponen Utama |
 |---|---|---|---|
-| **S1** | Class Diagram | Relasi 5 tabel SQLite serta struktur kelas/modul MVC, middleware, dan service | `database.js`, `documentModel.js`, `controllers/`, `services/` |
-| **S2** | Component Diagram | Arsitektur lapisan sistem dari browser, Express, Worker Thread, SQLite, hingga Gemini API | `app.js`, `middlewares/`, `services/`, `tests/` |
-| **S3** | Package Diagram | Pembagian direktori proyek dan arah ketergantungan antar-modul (*separation of concerns*) | `views/`, `public/`, `routes/`, `controllers/`, `models/`, `config/` |
-| **S4** | Deployment Diagram | Lingkungan eksekusi lokal Node.js, isolasi memori Worker Thread, berkas SQLite, dan HTTPS eksternal | `Node.js >= 22.13`, `ruangpaham.sqlite`, `.env`, `Google Gemini API` |
+| **S1** | Class Diagram | Struktur 5 tabel SQLite beserta modul MVC dan service | `database.js`, `documentModel.js`, `controllers/`, `services/` |
+| **S2** | Component Diagram | Arsitektur lapisan aplikasi dari browser, Express, SQLite, hingga Gemini API | `app.js`, `routes/`, `controllers/`, `services/`, `models/` |
+| **S3** | Package Diagram | Organisasi direktori proyek dan ketergantungan antar-paket | `views/`, `public/`, `routes/`, `controllers/`, `services/`, `models/` |
+| **S4** | Deployment Diagram | Lingkungan eksekusi aplikasi secara lokal beserta konektivitas eksternal | `Node.js`, `SQLite`, `Worker Thread`, `Google Gemini API` |
 
 ---
 
-## Detail Diagram & Analisis
+## Detail Diagram & Penjelasan
 
 ### S1. Class Diagram
 
-**Tujuan:** Memetakan struktur 5 tabel basis data **SQLite** beserta relasi *foreign key* (`ON DELETE CASCADE`) dan hubungan antar-kelas/modul pada arsitektur MVC **RuangPaham AI**.
+**Tujuan:** Memetakan entitas basis data **SQLite** beserta struktur kelas/modul pada arsitektur MVC **RuangPaham AI**.
 
 ```mermaid
 classDiagram
@@ -57,10 +57,11 @@ class PdfVector {
   +string vectors
 }
 
+class HomeController {
+  +getHomePage(req, res)
+}
 class ApiController {
   +getStatus(req, res)
-  +validateId(req, res, next)
-  +validateBody(req, res, next)
   +getProducts(req, res)
   +getDocument(req, res)
   +createDocument(req, res)
@@ -72,40 +73,24 @@ class ChatController {
   +handleChat(req, res)
   +rate(req, res)
 }
-class HomeController {
-  +getHomePage(req, res)
-}
-class StudentAccess {
-  +studentAccess(req, res, next)
-}
-class ValidateChatInput {
-  +validateChatInput(req, res, next)
-}
-class DocumentPdfUpload {
-  +readMultipart(req, res, next)
-  +parseMultipart(req, res, next)
-}
-class DocumentValidation {
-  +parseId(value) int
-  +validateDocument(body) Result
-}
 class GeminiService {
-  +askGemini(input, opts) Reply
-  +REFUSAL string
+  +askGemini(input) Reply
 }
 class PdfChatService {
-  +askPdf(input, opts) Reply
+  +askPdf(input) Reply
 }
 class PdfIndexService {
   +processPending() Promise
 }
 class PdfEmbeddingService {
-  +indexPages(pages, opts) Promise
-  +embedQuestion(name, text, opts) Promise
+  +indexPages(pages) Promise
+  +embedQuestion(name, text) Promise
 }
 class DocumentModel {
   +getAllDocuments() List
   +getDocumentById(id) Document
+  +getPdf(id) Buffer
+  +getPages(id) List
   +createDocument(data, pdf) Document
   +updateDocument(id, data, pdf) Document
   +deleteDocument(id) bool
@@ -114,15 +99,12 @@ class DocumentModel {
   +rateAnswer(id, helpful) bool
 }
 
-ApiController --> DocumentValidation : validasi ID & body
-ApiController --> DocumentPdfUpload : validasi multipart PDF
-ApiController --> DocumentModel : CRUD & PDF
-ApiController --> PdfIndexService : antrean ekstraksi
 HomeController --> DocumentModel : baca katalog
-ChatController --> ValidateChatInput : validasi & normalisasi
-ChatController --> GeminiService : mode katalog
-ChatController --> PdfChatService : mode isi PDF
-ChatController --> DocumentModel : simpan feedback
+ApiController --> DocumentModel : CRUD & unduh PDF
+ApiController --> PdfIndexService : antrean ekstraksi
+ChatController --> GeminiService : tanya katalog
+ChatController --> PdfChatService : tanya isi PDF
+ChatController --> DocumentModel : simpan penilaian
 GeminiService --> DocumentModel : ambil metadata
 PdfChatService --> DocumentModel : ambil halaman & vektor
 PdfChatService --> PdfEmbeddingService : pencarian semantik
@@ -135,62 +117,56 @@ DocumentPdf "1" --> "0..*" PdfAnswer : menghasilkan
 DocumentPdf "1" --> "0..*" PdfVector : diindeks menjadi
 ```
 
-**Penjelasan & Analisis:** Seluruh akses data terpusat pada `DocumentModel` yang mengelola 5 tabel SQLite dengan constraint integritas referensial (`ON DELETE CASCADE`), sehingga penghapusan atau pembaruan dokumen otomatis membersihkan berkas PDF, teks halaman, indeks vektor, dan riwayat penilaian jawaban lama.
+**Penjelasan:** Seluruh operasi baca dan tulis basis data dikelola terpusat oleh `DocumentModel` yang menghubungkan tabel utama `documents` dengan tabel lampiran PDF, teks per halaman, vektor indeks, dan penilaian jawaban.
 
 ---
 
 ### S2. Component Diagram
 
-**Tujuan:** Menggambarkan arsitektur komponen tingkat tinggi dan jalur aliran data dari antarmuka browser menuju lapisan keamanan server, pemrosesan PDF latar belakang, basis data lokal, hingga layanan AI eksternal.
+**Tujuan:** Menggambarkan hubungan antar-komponen sistem dari antarmuka pengguna di browser, server Express, pemrosesan latar belakang, hingga layanan AI eksternal.
 
 ```mermaid
 flowchart LR
   subgraph BROWSER["Browser (Klien)"]
-    EJS["views/index.ejs (output ter-escape <%= %>)"]
-    JS["public/documents.js & chat.js (DOM textContent)"]
+    EJS["views/index.ejs (Halaman Utama)"]
+    JS["public/documents.js & chat.js"]
   end
 
-  subgraph SERVER["Server Node.js 22+ + Express 5"]
-    AUTH["middlewares/studentAccess.js (Auth & Anti-CSRF)"]
+  subgraph SERVER["Server Node.js + Express 5"]
+    APP["app.js"]
+    RT["routes/ (webRoutes, apiRoutes, chat.routes)"]
     CTRL["controllers/ (home, api, chat)"]
-    VAL["middlewares & utils/ (Validasi JSON, Chat & PDF)"]
     SVC["services/ (gemini, pdfChat, pdfIndex, pdfEmbedding)"]
     WKR["services/pdfExtract.worker.js (Worker Thread)"]
-    MOD["models/documentModel.js (Parameterized SQL)"]
+    MOD["models/documentModel.js"]
   end
 
   subgraph DATA["Basis Data Lokal"]
-    SQLITE[("SQLite (WAL): documents, document_pdfs, pdf_pages, pdf_answers, pdf_vectors")]
+    SQLITE[("SQLite: documents, document_pdfs, pdf_pages, pdf_answers, pdf_vectors")]
   end
 
-  subgraph EXT["Layanan AI Eksternal"]
-    LLM["Google Gemini API (HTTPS)"]
+  subgraph EXT["Layanan Eksternal"]
+    LLM["Google Gemini API"]
   end
 
-  subgraph TESTS["Pengujian Otomatis"]
-    TST["node:test & Playwright Chromium"]
-  end
-
-  JS -- "HTTP + JSON / Multipart" --> AUTH
-  AUTH --> CTRL
-  CTRL --> VAL
-  CTRL --> SVC
-  CTRL --> MOD
+  JS -- "HTTP / JSON / Multipart" --> APP
+  APP --> RT --> CTRL
   CTRL --> EJS
+  CTRL --> MOD
+  CTRL --> SVC
   SVC --> WKR
   SVC --> MOD
   MOD --> SQLITE
-  SVC -. "HTTPS (x-goog-api-key)" .-> LLM
-  TST -- "Uji terisolasi ke port acak" --> AUTH
+  SVC -. "HTTPS API" .-> LLM
 ```
 
-**Penjelasan & Analisis:** Setiap permintaan dari klien wajib melewati gerbang `studentAccess` dan lapisan validasi sebelum masuk ke logika bisnis di `services/`. Ekstraksi teks PDF dipisahkan ke dalam `pdfExtract.worker.js` (*Worker Thread*) agar proses parsing dokumen berukuran hingga `10 MB` (maksimal `500` halaman) tidak memblokir *event loop* utama server Express.
+**Penjelasan:** Aplikasi menerapkan arsitektur **MVC (Model-View-Controller)** dengan lapisan **Service** terpisah untuk menangani integrasi Gemini API dan ekstraksi PDF menggunakan *Worker Thread*.
 
 ---
 
 ### S3. Package Diagram
 
-**Tujuan:** Memvisualisasikan pengelompokan direktori kode sumber dalam proyek `taufiq72-paw-project-ruangpaham` beserta arah ketergantungan antar-paket.
+**Tujuan:** Memvisualisasikan pembagian folder proyek dan arah ketergantungan antar-paket kode sumber.
 
 ```mermaid
 flowchart TB
@@ -200,75 +176,55 @@ flowchart TB
   subgraph PRT["routes/"]
     P2["webRoutes.js, apiRoutes.js, chat.routes.js"]
   end
-  subgraph PMW["middlewares/"]
-    P3["loggerMiddleware.js, studentAccess.js, validateChatInput.js, documentPdfUpload.js"]
+  subgraph PMW["middlewares/ & utils/"]
+    P3["loggerMiddleware.js, studentAccess.js, validateChatInput.js, documentPdfUpload.js, documentValidation.js"]
   end
   subgraph PCT["controllers/"]
     P4["homeController.js, apiController.js, chatController.js"]
   end
-  subgraph PUT["utils/"]
-    P5["documentValidation.js"]
-  end
   subgraph PSV["services/"]
-    P6["gemini.service.js, pdfChat.service.js, pdfIndex.service.js, pdfEmbedding.service.js, pdfExtract.worker.js"]
+    P5["gemini.service.js, pdfChat.service.js, pdfIndex.service.js, pdfEmbedding.service.js, pdfExtract.worker.js"]
   end
   subgraph PMD["models/ & config/"]
-    P7["documentModel.js, database.js, gemini.js"]
-  end
-  subgraph PTS["tests/ & docs/"]
-    P8["api.test.js, chat.test.js, pdf.test.js, browser.cjs, Postman collections"]
+    P6["documentModel.js, database.js, gemini.js"]
   end
 
-  PVW -. "HTTP / & /api" .-> PMW
-  PMW --> PRT
+  PVW -. "HTTP Request" .-> PRT
   PRT --> PMW
   PRT --> PCT
-  PCT --> PUT
   PCT --> PSV
   PCT --> PMD
   PSV --> PMD
-  PTS --> PCT
-  PTS --> PSV
-  PTS --> PMD
 ```
 
-**Penjelasan & Analisis:** Struktur direktori menerapkan prinsip *separation of concerns* secara ketat: lapisan presentasi (`views/`, `public/`) terpisah dari perutean (`routes/`), lapisan keamanan & validasi (`middlewares/`, `utils/`), logika integrasi AI & PDF (`services/`), serta akses data & konfigurasi rahasia (`models/`, `config/`).
+**Penjelasan:** Setiap folder memiliki tanggung jawab spesifik sehingga perubahan pada tampilan (`views/`, `public/`), logika AI (`services/`), maupun skema database (`models/`, `config/`) dapat dilakukan secara modular.
 
 ---
 
 ### S4. Deployment Diagram
 
-**Tujuan:** Menjelaskan lingkungan *runtime* tempat setiap bagian aplikasi dijalankan, mencakup spesifikasi Node.js, isolasi sumber daya lokal, berkas konfigurasi rahasia, serta lingkungan pengujian terisolasi.
+**Tujuan:** Menjelaskan lingkungan *runtime* tempat aplikasi dijalankan secara lokal beserta dependensi eksternalnya.
 
 ```mermaid
 flowchart LR
-  subgraph N1["Perangkat Klien (Browser)"]
-    BR["Browser menjalankan HTML EJS & JS lokal (textContent)"]
+  subgraph N1["Perangkat Pengguna"]
+    BR["Web Browser (Desktop / Mobile)"]
   end
 
-  subgraph N2["Server Pengembang (localhost:3000)"]
-    NODE["Node.js >= 22.13 + Express 5 (app.js)"]
-    WTHREAD["Worker Thread (pdfjs-dist, batas memori 128 MB)"]
-    ENV[".env (GEMINI_API_KEY & kredensial lokal, diabaikan Git)"]
-    DBFILE[("data/ruangpaham.sqlite (SQLite WAL bawaan node:sqlite)")]
+  subgraph N2["Server Lokal (localhost:3000)"]
+    NODE["Node.js + Express 5 (app.js)"]
+    WTHREAD["Worker Thread (pdfjs-dist)"]
+    DBFILE[("data/ruangpaham.sqlite")]
   end
 
-  subgraph N3["Layanan AI Eksternal"]
-    LLM["Google Gemini API (generativelanguage.googleapis.com, HTTPS)"]
+  subgraph N3["Cloud Service"]
+    LLM["Google Gemini API (HTTPS)"]
   end
 
-  subgraph N4["Lingkungan Pengujian Otomatis"]
-    TEST["npm test (node:test dengan SQLite :memory: / temp)"]
-    TESTUI["npm run test:frontend (Playwright Chromium headless)"]
-  end
-
-  BR -- "HTTP :3000 (JSON & multipart/form-data)" --> NODE
+  BR -- "HTTP :3000" --> NODE
   NODE <--> WTHREAD
   NODE <--> DBFILE
-  NODE -. "membaca" .-> ENV
-  NODE -- "HTTPS (x-goog-api-key)" --> LLM
-  TEST -. "uji backend terisolasi" .-> NODE
-  TESTUI -. "uji E2E browser & SQLite" .-> NODE
+  NODE -- "HTTPS" --> LLM
 ```
 
-**Penjelasan & Analisis:** Aplikasi dirancang ringkas dengan modul bawaan `node:sqlite` (mode *WAL*) sehingga tidak membutuhkan server DBMS eksternal. Seluruh kredensial (`GEMINI_API_KEY`, `STUDENT_USERNAME`, `STUDENT_PASSWORD`) disimpan pada berkas `.env` lokal yang dikecualikan dari Git, sementara *Worker Thread* dibatasi alokasi memorinya (`maxOldGenerationSizeMb: 128`) dan batas waktu `30` detik untuk mencegah kehabisan memori saat memproses PDF.
+**Penjelasan:** Aplikasi berjalan secara mandiri pada **Node.js** dengan basis data berkas **SQLite** terintegrasi tanpa memerlukan server database terpisah, dan terhubung ke **Google Gemini API** melalui HTTPS untuk fitur asisten belajar.
