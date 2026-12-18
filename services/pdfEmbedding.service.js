@@ -1,4 +1,4 @@
-const { getGeminiConfig } = require('../config/gemini');
+const { getAiConfig } = require('../config/gemini');
 
 const dimension = 256;
 const model = () => process.env.GEMINI_EMBEDDING_MODEL?.trim();
@@ -11,7 +11,10 @@ exports.chunksFor = pages => pages.flatMap(({ page, text }) => {
 
 async function request(name, apiKey, method, body, signal, fetchImpl) {
   const response = await fetchImpl(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(name)}:${method}`, {
-    method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey }, signal, body: JSON.stringify(body)
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
+    signal,
+    body: JSON.stringify(body)
   });
   if (!response.ok) throw new Error('Embedding request failed');
   return response.json();
@@ -25,7 +28,9 @@ const vector = ({ values } = {}) => {
 };
 
 exports.indexPages = async (pages, { fetchImpl = fetch } = {}) => {
-  const name = model(), { apiKey } = getGeminiConfig();
+  const config = getAiConfig();
+  if (config.provider !== 'gemini') return null;
+  const name = model(), apiKey = config.apiKey;
   if (!name || !apiKey || pages.reduce((total, p) => total + p.text.length, 0) <= 24000) return null;
   const chunks = exports.chunksFor(pages), vectors = [];
   const signal = AbortSignal.timeout(15000);
@@ -39,6 +44,7 @@ exports.indexPages = async (pages, { fetchImpl = fetch } = {}) => {
 };
 
 exports.embedQuestion = async (name, text, { fetchImpl = fetch } = {}) => {
-  const { apiKey } = getGeminiConfig();
-  return vector((await request(name, apiKey, 'embedContent', payload(name, text, 'RETRIEVAL_QUERY'), AbortSignal.timeout(2500), fetchImpl)).embedding);
+  const config = getAiConfig();
+  if (config.provider !== 'gemini' || !config.apiKey) throw new Error('Embeddings require Gemini API key');
+  return vector((await request(name, config.apiKey, 'embedContent', payload(name, text, 'RETRIEVAL_QUERY'), AbortSignal.timeout(2500), fetchImpl)).embedding);
 };
