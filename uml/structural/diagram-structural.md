@@ -1,6 +1,6 @@
 # Diagram Structural — RuangPaham AI
 
-Dokumen ini berisi pemodelan struktur statis sistem **RuangPaham AI** secara umum, mencakup struktur basis data SQLite, arsitektur komponen aplikasi, pengelompokan direktori kode sumber, serta topologi *deployment* lokal.
+Dokumen ini berisi pemodelan struktur statis sistem **RuangPaham AI** secara umum, mencakup struktur basis data SQLite, contoh *snapshot* instansiasi objek saat *runtime*, arsitektur komponen aplikasi, serta topologi *deployment* lokal (disesuaikan dengan urutan **1. Structure Diagram**: `1.1 Class Diagram` → `1.2 Object Diagram` → `1.3 Component Diagram` → `1.4 Deployment Diagram`).
 
 ---
 
@@ -8,16 +8,18 @@ Dokumen ini berisi pemodelan struktur statis sistem **RuangPaham AI** secara umu
 
 | Kode | Nama Diagram | Fokus Pemodelan | Komponen Utama |
 |---|---|---|---|
-| **S1** | Class Diagram | Struktur 5 tabel SQLite beserta modul MVC dan service | `database.js`, `documentModel.js`, `controllers/`, `services/` |
-| **S2** | Component Diagram | Arsitektur lapisan aplikasi dari browser, Express, SQLite, hingga Gemini API | `app.js`, `routes/`, `controllers/`, `services/`, `models/` |
-| **S3** | Package Diagram | Organisasi direktori proyek dan ketergantungan antar-paket | `views/`, `public/`, `routes/`, `controllers/`, `services/`, `models/` |
-| **S4** | Deployment Diagram | Lingkungan eksekusi aplikasi secara lokal beserta konektivitas eksternal | `Node.js`, `SQLite`, `Worker Thread`, `Google Gemini API` |
+| **1.1** | Class Diagram | Struktur 5 tabel SQLite beserta modul MVC dan service | `database.js`, `documentModel.js`, `controllers/`, `services/` |
+| **1.2** | Object Diagram | *Snapshot* instance data & relasi runtime pada satu dokumen PDF yang terindeks | `doc101`, `pdf101`, `page1`, `vec101`, `ans501`, `docModel` |
+| **1.3** | Component Diagram | Arsitektur lapisan aplikasi dari browser, Express, SQLite, hingga Gemini API | `app.js`, `routes/`, `controllers/`, `services/`, `models/` |
+| **1.4** | Deployment Diagram | Lingkungan eksekusi aplikasi secara lokal beserta konektivitas eksternal | `Node.js`, `SQLite`, `Worker Thread`, `Google Gemini API` |
+
+*(Catatan: Pengelompokan direktori/paket kode sumber dapat dirujuk sebagai lampiran pendukung di luar urutan 1.1–1.4 sesuai diagram acuan.)*
 
 ---
 
 ## Detail Diagram & Penjelasan
 
-### S1. Class Diagram
+### 1.1 Class Diagram
 
 **Tujuan:** Memetakan entitas basis data **SQLite** beserta struktur kelas/modul pada arsitektur MVC **RuangPaham AI**.
 
@@ -121,7 +123,70 @@ DocumentPdf "1" --> "0..*" PdfVector : diindeks menjadi
 
 ---
 
-### S2. Component Diagram
+### 1.2 Object Diagram
+
+**Tujuan:** Memperlihatkan contoh *instance* objek dan tautan (*links*) aktual pada *runtime*—misalnya satu dokumen modul belajar yang sudah selesai diekstraksi, memiliki vektor *embedding*, serta menerima penilaian jawaban pengguna.
+
+```mermaid
+classDiagram
+direction LR
+
+class doc101["doc101 : Document"] {
+  id = 101
+  title = "Modul Aljabar Linear"
+  status = "indexed"
+  pages = 12
+  created_at = "2026-12-19T08:00:00Z"
+  updated_at = "2026-12-19T08:05:00Z"
+}
+
+class pdf101["pdf101 : DocumentPdf"] {
+  document_id = 101
+  content = "<Buffer PDF>"
+  revision = "rev-1"
+  state = "completed"
+  error = null
+}
+
+class page1["page1 : PdfPage"] {
+  document_id = 101
+  page = 1
+  text = "Definisi matriks dan operasi..."
+}
+
+class vec101["vec101 : PdfVector"] {
+  document_id = 101
+  model = "text-embedding-004"
+  vectors = "[0.012, -0.045, ...]"
+}
+
+class ans501["ans501 : PdfAnswer"] {
+  id = "ans-501"
+  document_id = 101
+  revision = "rev-1"
+  helpful = 1
+}
+
+class docModel["docModel : DocumentModel"] {
+  adapter = "sqlite://data/ruangpaham.sqlite"
+}
+
+doc101 --> pdf101 : lampiran aktif
+pdf101 --> page1 : hasil ekstrak
+pdf101 --> vec101 : indeks vektor
+pdf101 --> ans501 : riwayat jawab
+docModel --> doc101 : kelola
+docModel --> pdf101 : kelola
+docModel --> page1 : kelola
+docModel --> vec101 : kelola
+docModel --> ans501 : kelola
+```
+
+**Penjelasan:** Berbeda dari *Class Diagram* yang bersifat skematis, *Object Diagram* menampilkan nilai atribut konkret pada satu skenario (`document_id = 101`, `revision = "rev-1"`), sehingga mempermudah verifikasi konsistensi relasi antar-tabel saat proses *indexing* dan tanya-jawab PDF berlangsung.
+
+---
+
+### 1.3 Component Diagram
 
 **Tujuan:** Menggambarkan hubungan antar-komponen sistem dari antarmuka pengguna di browser, server Express, pemrosesan latar belakang, hingga layanan AI eksternal.
 
@@ -164,44 +229,7 @@ flowchart LR
 
 ---
 
-### S3. Package Diagram
-
-**Tujuan:** Memvisualisasikan pembagian folder proyek dan arah ketergantungan antar-paket kode sumber.
-
-```mermaid
-flowchart TB
-  subgraph PVW["views/ & public/"]
-    P1["index.ejs, documents.js, chat.js, styles.css"]
-  end
-  subgraph PRT["routes/"]
-    P2["webRoutes.js, apiRoutes.js, chat.routes.js"]
-  end
-  subgraph PMW["middlewares/ & utils/"]
-    P3["loggerMiddleware.js, studentAccess.js, validateChatInput.js, documentPdfUpload.js, documentValidation.js"]
-  end
-  subgraph PCT["controllers/"]
-    P4["homeController.js, apiController.js, chatController.js"]
-  end
-  subgraph PSV["services/"]
-    P5["gemini.service.js, pdfChat.service.js, pdfIndex.service.js, pdfEmbedding.service.js, pdfExtract.worker.js"]
-  end
-  subgraph PMD["models/ & config/"]
-    P6["documentModel.js, database.js, gemini.js"]
-  end
-
-  PVW -. "HTTP Request" .-> PRT
-  PRT --> PMW
-  PRT --> PCT
-  PCT --> PSV
-  PCT --> PMD
-  PSV --> PMD
-```
-
-**Penjelasan:** Setiap folder memiliki tanggung jawab spesifik sehingga perubahan pada tampilan (`views/`, `public/`), logika AI (`services/`), maupun skema database (`models/`, `config/`) dapat dilakukan secara modular.
-
----
-
-### S4. Deployment Diagram
+### 1.4 Deployment Diagram
 
 **Tujuan:** Menjelaskan lingkungan *runtime* tempat aplikasi dijalankan secara lokal beserta dependensi eksternalnya.
 
