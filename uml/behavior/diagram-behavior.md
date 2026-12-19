@@ -1,6 +1,10 @@
 # Diagram Behavior — RuangPaham AI
 
-Dokumen ini berisi pemodelan alur perilaku sistem **RuangPaham AI** secara umum, mulai dari interaksi pengguna dengan katalog dokumen, pemrosesan unggahan PDF, alur tanya jawab asisten belajar, hingga perpindahan status antarmuka pengguna.
+Dokumen ini berisi pemodelan alur perilaku sistem **RuangPaham AI** yang diselaraskan dengan **Kelompok Behaviour Diagram** pada gambar acuan:
+- **2.1 Use Case Diagram**
+- **2.2 Activity Diagram** (mencakup alur `POST /api/chat` dan alur manajemen dokumen & ekstraksi PDF)
+- **2.3 Sequence Diagram**
+- **2.4 State Machine Diagram** (mencakup siklus status dokumen/PDF dan status antarmuka Tanya RuangPaham)
 
 ---
 
@@ -8,20 +12,18 @@ Dokumen ini berisi pemodelan alur perilaku sistem **RuangPaham AI** secara umum,
 
 | Kode | Nama Diagram | Fokus Pemodelan | Komponen Utama |
 |---|---|---|---|
-| **B1** | Use Case Diagram | Aktor dan fungsionalitas utama aplikasi | Pengguna, Sistem RuangPaham AI, Google Gemini API |
-| **B2a** | Activity Diagram (`POST /api/chat`) | Alur pemrosesan pertanyaan mode Katalog dan mode Isi PDF | `chatController.js`, `gemini.service.js`, `pdfChat.service.js` |
-| **B2b** | Activity Diagram (Manajemen Dokumen & PDF) | Alur tambah/ubah dokumen, ekstraksi halaman PDF asinkron, dan tampilan katalog | `apiController.js`, `pdfIndex.service.js`, `documentModel.js` |
-| **B3** | Sequence Diagram (Alur Aplikasi Utama) | Urutan komunikasi kronologis dari browser ke server, SQLite, dan Gemini API | `documents.js`, `chat.js`, `controllers/`, `models/` |
-| **B4** | State Diagram (Siklus Status Dokumen & PDF) | Perpindahan status dokumen dari proses ekstraksi hingga siap digunakan | `documentModel.js`, `pdfExtract.worker.js` |
-| **B5** | State Diagram (Antarmuka Tanya RuangPaham) | Transisi status UI panel percakapan saat mengirim dan menerima jawaban | `public/chat.js` |
+| **2.1** | Use Case Diagram | Aktor dan fungsionalitas utama aplikasi | Pengguna, Sistem RuangPaham AI, Google Gemini API |
+| **2.2** | Activity Diagram | Alur kerja `POST /api/chat` serta manajemen dokumen & ekstraksi PDF asinkron | `chatController.js`, `apiController.js`, `pdfIndex.service.js`, `documentModel.js` |
+| **2.3** | Sequence Diagram | Urutan komunikasi kronologis dari browser ke server, SQLite, dan Gemini API | `documents.js`, `chat.js`, `controllers/`, `models/` |
+| **2.4** | State Machine Diagram | Perubahan status dokumen/PDF dan transisi status UI panel Tanya RuangPaham | `documentModel.js`, `pdfExtract.worker.js`, `public/chat.js` |
 
 ---
 
 ## Detail Diagram & Penjelasan
 
-### B1. Use Case Diagram
+### 2.1 Use Case Diagram
 
-**Tujuan:** Memetakan peran pengguna dan fungsi-fungsi utama yang disediakan oleh aplikasi **RuangPaham AI**.
+**Tujuan:** Menentukan batasan sistem, aktor, dan fungsi utama yang disediakan oleh aplikasi **RuangPaham AI**.
 
 ```mermaid
 flowchart LR
@@ -52,9 +54,11 @@ flowchart LR
 
 ---
 
-### B2a. Activity Diagram — Alur Tanya RuangPaham (`POST /api/chat`)
+### 2.2 Activity Diagram
 
-**Tujuan:** Menggambarkan alur kerja sistem dalam memproses pertanyaan pengguna berdasarkan mode yang dipilih (**Katalog** atau **Isi PDF**).
+**Tujuan:** Merinci alur kerja (*workflow*) dan logika proses sistem pada dua skenario utama: **(a) Tanya RuangPaham (`POST /api/chat`)** dan **(b) Manajemen Dokumen & Ekstraksi PDF**.
+
+#### 2.2a Alur Tanya RuangPaham (`POST /api/chat`)
 
 ```mermaid
 flowchart TD
@@ -77,13 +81,7 @@ flowchart TD
   E409 --> Z
 ```
 
-**Penjelasan:** Pada mode **Katalog**, pertanyaan umum dijawab langsung dari metadata SQLite atau dicocokkan melalui Gemini. Pada mode **Isi PDF**, sistem mengambil halaman yang relevan dari dokumen aktif lalu menyusun jawaban beserta rujukan halamannya.
-
----
-
-### B2b. Activity Diagram — Manajemen Dokumen & Ekstraksi PDF
-
-**Tujuan:** Memvisualisasikan proses penyimpanan dokumen baru/perubahan, ekstraksi teks PDF di latar belakang, serta pembaruan tampilan katalog di browser.
+#### 2.2b Manajemen Dokumen & Ekstraksi PDF
 
 ```mermaid
 flowchart TD
@@ -101,13 +99,13 @@ flowchart TD
   VIEW --> Z2((Selesai))
 ```
 
-**Penjelasan:** Jika pengguna melampirkan berkas PDF, sistem menyimpannya terlebih dahulu dengan status `Diproses` dan menjalankan proses ekstraksi teks per halaman secara asinkron agar antarmuka pengguna tetap responsif.
+**Penjelasan:** Pada mode **Katalog**, pertanyaan umum dijawab langsung dari metadata SQLite atau dicocokkan melalui Gemini. Pada unggahan PDF, sistem menyimpan lampiran dengan status `Diproses` dan mengekstraksi teks secara asinkron agar antarmuka tetap responsif.
 
 ---
 
-### B3. Sequence Diagram (Alur Aplikasi Utama)
+### 2.3 Sequence Diagram
 
-**Tujuan:** Menunjukkan urutan interaksi kronologis antar-komponen dari sisi antarmuka pengguna hingga basis data dan layanan AI.
+**Tujuan:** Memetakan urutan komunikasi atau pertukaran pesan antar-objek berdasarkan *timeline* dari browser ke server, SQLite, *worker*, dan layanan AI.
 
 ```mermaid
 sequenceDiagram
@@ -129,4 +127,48 @@ sequenceDiagram
   U->>B: Kirim pertanyaan pada Tanya RuangPaham
   B->>C: POST /api/chat
   C->>S: askGemini / askPdf
-  S->>M:
+  S->>M: Ambil metadata / halaman / vektor
+  M-->>S: Data konteks
+  S-->>C: Jawaban + rujukan sumber
+  C-->>B: 200 OK (JSON)
+  B-->>U: Tampilkan balasan & tombol rating
+```
+
+**Penjelasan:** Pemisahan *controller*, *service*, dan *model* menjaga alur HTTP tetap singkat sementara proses ekstraksi PDF berjalan di latar belakang.
+
+---
+
+### 2.4 State Machine Diagram
+
+**Tujuan:** Mendefinisikan perubahan status (*state*) siklus hidup dokumen/PDF serta transisi status antarmuka percakapan akibat kejadian (*event*) tertentu.
+
+#### 2.4a Siklus Status Dokumen & PDF
+
+```mermaid
+stateDiagram-v2
+  [*] --> TanpaPDF : Buat dokumen tanpa lampiran
+  [*] --> Diproses : Unggah / ganti lampiran PDF
+  TanpaPDF --> Diproses : Lampirkan PDF baru
+  Diproses --> Siap : Ekstraksi teks & embedding sukses
+  Diproses --> Gagal : Ekstraksi gagal / error worker
+  Gagal --> Diproses : Unggah ulang PDF
+  Siap --> Diproses : Perbarui lampiran PDF
+  TanpaPDF --> [*] : Hapus dokumen
+  Siap --> [*] : Hapus dokumen
+  Gagal --> [*] : Hapus dokumen
+```
+
+#### 2.4b Status Antarmuka Tanya RuangPaham
+
+```mermaid
+stateDiagram-v2
+  [*] --> Idle
+  Idle --> Mengirim : Klik Kirim / Enter
+  Mengirim --> MenungguRespons : Request POST /api/chat aktif
+  MenungguRespons --> MenampilkanJawaban : 200 OK diterima
+  MenungguRespons --> Error : Gagal jaringan / 4xx / 5xx
+  MenampilkanJawaban --> Idle : Kirim pertanyaan baru / ganti mode
+  Error --> Idle : Perbaiki input / coba lagi
+```
+
+**Penjelasan:** Diagram *state machine* memastikan validasi kesiapan dokumen sebelum mode **Isi PDF** dipanggil serta mencegah pengiriman ganda saat permintaan percakapan masih berlangsung.
