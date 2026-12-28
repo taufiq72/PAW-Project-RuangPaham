@@ -40,7 +40,7 @@ public/documents.js, public/chat.js, dan public/styles.css
   serta mempertahankan teks pertanyaan jika gagal agar bisa dikirim ulang.
   styles.css mengatur tampilan halaman, termasuk gelembung percakapan.
 
-routes/chat.routes.js, middlewares/validateChatInput.js,
+routes/chatRoutes.js, middlewares/validateChatInput.js,
 controllers/chatController.js, dan services/gemini.service.js
   Rute menerima POST /api/chat. Middleware memeriksa pesan (1-1000 karakter
   setelah pesan kosong ditolak; batas panjang diperiksa sebelum dipangkas)

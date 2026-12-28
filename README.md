@@ -40,6 +40,11 @@ Aplikasi web asisten belajar berbasis PDF dan katalog materi perkuliahan yang di
 PAW-Project-RuangPaham/
 ├── .gitignore
 ├── README.md
+├── docs/
+│   ├── catatan-script.txt            # Ringkasan arsitektur & catatan alur script
+│   └── postman/
+│       ├── RuangPaham.postman_collection.json
+│       └── RuangPaham-AI.postman_collection.json
 ├── tugas/
 │   ├── tugas-week12.md               # Pengujian keamanan (SQLi, XSS, validasi)
 │   ├── week13-tugas.md               # Evaluasi integrasi AI generatif
@@ -75,7 +80,7 @@ PAW-Project-RuangPaham/
     ├── public/                       # Aset client-side (styles.css, documents.js, chat.js)
     ├── routes/
     │   ├── apiRoutes.js              # Routing /api/status, /api/chat, /api/dokumen, /api/produk
-    │   ├── chat.routes.js            # Routing /api/chat & feedback
+    │   ├── chatRoutes.js             # Routing /api/chat & feedback
     │   ├── monitoringRoutes.js       # Routing /health, /ready, /api/metrics
     │   └── webRoutes.js              # Routing halaman utama /
     ├── scripts/

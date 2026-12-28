@@ -7,7 +7,7 @@ router.get('/status', controller.getStatus);
 // ==========================================
 // PPAW Week 10: Endpoint AI Chat Assistant
 // ==========================================
-router.use('/chat', require('./chat.routes'));
+router.use('/chat', require('./chatRoutes'));
 
 // Resource sesuai tema project; /produk dipertahankan sebagai alias Week 7.
 for (const resource of ['/dokumen', '/produk']) {
