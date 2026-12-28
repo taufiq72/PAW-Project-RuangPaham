@@ -2,6 +2,7 @@ const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 
 process.env.DATABASE_PATH = ':memory:';
+process.env.TELEGRAM_DISABLED = 'true';
 const app = require('../app');
 const db = require('../config/database');
 const metricsService = require('../services/metrics.service');

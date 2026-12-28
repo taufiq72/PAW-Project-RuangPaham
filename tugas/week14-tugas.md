@@ -1,6 +1,8 @@
 # Tugas Praktikum PPAW Week 14 — Integrasi Telegram Bot dengan Aplikasi Web
 
 **Aplikasi:** RuangPaham AI (Katalog Dokumen & Asisten Belajar Berbasis PDF)  
+**Kelompok / Kelas:** Kelompok 5 — Kelas C (Prodi Teknologi Informasi, UMY)  
+**Anggota:** Faruq Hirzi Hafizhuddin (`20250140094`), Nabil Rakha Kusuma Wardhana (`20250140211`), Bagas Arif Aditya (`20250140220`), Muhammad Taufiqurrohman (`20250140233`), Khansa Hugo Agustian (`20250140236`)  
 **Repository:** `https://github.com/taufiq72/PAW-Project-RuangPaham`  
 **Arsitektur Referensi:** `PAW-ANTARA-WEEK13` (DRY Shared Service, Bot Messaging, Long Polling)
 

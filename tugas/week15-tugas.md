@@ -6,7 +6,13 @@
 
 - **Nama Aplikasi:** RuangPaham AI — Asisten Belajar Dokumen & Katalog Materi Perkuliahan
 - **Repository:** `https://github.com/taufiq72/PAW-Project-RuangPaham`
-- **Kelompok / Kelas:** Kelas AE — Program Studi Teknologi Informasi, Universitas Muhammadiyah Yogyakarta
+- **Kelompok / Kelas:** Kelompok 5 — Kelas C, Program Studi Teknologi Informasi, Universitas Muhammadiyah Yogyakarta
+- **Anggota Kelompok:**
+  - Faruq Hirzi Hafizhuddin (`20250140094`)
+  - Nabil Rakha Kusuma Wardhana (`20250140211`)
+  - Bagas Arif Aditya (`20250140220`)
+  - Muhammad Taufiqurrohman (`20250140233`)
+  - Khansa Hugo Agustian (`20250140236`)
 - **Deskripsi Singkat:** Aplikasi web untuk mengelola katalog dokumen perkuliahan (CRUD + lampiran PDF), melakukan tanya-jawab berbasis metadata maupun isi halaman PDF menggunakan AI generatif (Gemini/DeepSeek), mengirim notifikasi serta menerima perintah admin melalui Telegram Bot (Long Polling), dan menyediakan observability melalui structured JSON logging serta endpoint monitoring performa.
 - **Teknologi Utama:** Node.js `v24.18.0`, Express `5.3.0`, EJS `7.0.2`, SQLite bawaan (`node:sqlite`), `pdfjs-dist`, Native `fetch`, `node:test`, dan Playwright.
 
@@ -21,7 +27,7 @@ Baseline sebelum perubahan diverifikasi terlebih dahulu (`npm ci && npm test` pa
 
 | No. | Bagian Kode yang Direview | Temuan Masalah | Rekomendasi Perbaikan |
 |---|---|---|---|
-| 1 | `src/controllers/apiController.js`, `src/app.js`, `src/utils/documentValidation.js` | Duplikasi konstruksi respons JSON (`{ status: 'Error', message: ... }` dan `{ status: 'Success', ... }`) di berbagai handler; pesan `/api/status` masih menyebut `(Week 10)` dan pemanggilan `checkConnection()` belum dilindungi `try/catch`; magic number batas validasi tersebar inline. | Ekstrak helper respons standar ke `src/utils/httpResponse.js`, konsolidasikan akses data melalui `src/services/document.service.js`, dan rapikan konstanta validasi beserta JSDoc di `documentValidation.js`. |
+| 1 | `src/controllers/apiController.js`, `src/app.js`, `src/utils/documentValidation.js` | Duplikasi konstruksi respons JSON (`{ status: 'Error', message: ... }` dan `{ status: 'Success', ... }`) pada controller API dokumen dan error handler global di `app.js`, serta magic number batas validasi (`200`, `1`, `10000`) tersebar inline. | Ekstrak helper respons standar ke `src/utils/httpResponse.js` untuk API dokumen & error handler global (dengan mempertahankan kontrak `{ success }` pada `chatController`/`validateChatInput` agar kompatibel dengan frontend), dan rapikan konstanta validasi beserta JSDoc di `documentValidation.js`. |
 | 2 | `src/services/aiProvider.service.js` | Fungsi `generateJson()` terlalu panjang (~115 baris) karena mencampur logika request, penanganan error jaringan, dan parsing respons untuk dua provider berbeda (DeepSeek & Gemini) dalam satu fungsi monolitik. | Pecah menjadi fungsi kecil bertangggung jawab tunggal: `postWithTimeout()`, `callDeepSeek()`, dan `callGemini()` agar lebih mudah dibaca, dipelihara, dan didokumentasikan dengan JSDoc. |
 | 3 | `src/middlewares/loggerMiddleware.js` & `src/app.js` | Logger lama hanya mencetak teks polos `[timestamp] METHOD URL - Status: code` tanpa `X-Request-Id`, tanpa durasi (`response_time_ms`), tanpa format JSON terstruktur, dan mencatat `req.originalUrl` mentah termasuk query string; belum tersedia endpoint `/health`, `/ready`, maupun `/api/metrics`. | Refactor `loggerMiddleware.js` ke format JSON terstruktur dengan `X-Request-Id`, pengukuran presisi `process.hrtime.bigint()`, pembersihan query string dari path log, serta tambahkan `metrics.service.js` dan endpoint `/health`, `/ready`, `/api/metrics`. |
 | 4 | `README.md` | Instruksi instalasi menuliskan `cd PAW-Project-RuangPaham && npm ci`, padahal `package.json` berada di dalam `src/`; belum mendokumentasikan fitur Telegram Bot (Week 14), endpoint monitoring (`/health`, `/ready`, `/api/metrics`), dan script load testing. | Perbarui `README.md` agar seluruh path folder, perintah jalankan/uji, variabel `.env`, dan daftar endpoint sinkron 100% dengan kondisi kode aktual. |
@@ -35,15 +41,14 @@ Baseline sebelum perubahan diverifikasi terlebih dahulu (`npm ci && npm test` pa
 - **Alasan:** Menghilangkan duplikasi pola respons JSON antar-controller/middleware serta memecah fungsi `generateJson()` yang terlalu panjang menjadi helper per provider (`callDeepSeek`, `callGemini`, `postWithTimeout`) sesuai prinsip Single Responsibility.
 - **Hasil Perubahan:** Controller lebih ringkas dan konsisten, konstanta validasi eksplisit, dan `aiProvider.service.js` terstruktur modular tanpa mengubah kontrak respons API sedikit pun.
 
-**Bukti Perubahan (Sebelum vs Sesudah — `src/controllers/apiController.js`):**
+**Bukti Perubahan (Sebelum pada baseline Week 14 `800fe2f` vs Sesudah — `src/controllers/apiController.js`):**
 
-*Sebelum:*
+*Sebelum (`800fe2f`):*
 ```js
 const notFound = res => res.status(404).json({ status: 'Error', message: 'Dokumen tidak ditemukan.' });
-exports.getProducts = (req, res) => res.json({ status: 'Success', data: Document.getAllDocuments() });
+exports.getProducts = (req, res) => res.json({ status: 'Success', data: documentService.listDocuments() });
 exports.createDocument = (req, res) => {
-  const data = Document.createDocument(req.documentData, req.documentPdf);
-  if (req.documentPdf) void processPending();
+  const data = documentService.createDocument(req.documentData, req.documentPdf);
   res.location(`${req.baseUrl}${req.path.replace(/\/$/, '')}/${data.id}`).status(201).json({ status: 'Success', message: 'Dokumen berhasil ditambahkan.', data });
 };
 ```
@@ -145,7 +150,7 @@ Pengujian ulang dilakukan setiap selesai sesi refactoring menggunakan `npm test`
 ### Bukti Pengujian Manual E2E (Browser & Notifikasi Live)
 - **Skenario Berhasil (Upload PDF, Edit, dan Tanya Isi PDF dengan Rujukan Halaman):**
   ![Pengujian E2E Mode Isi PDF](./assets/week15-e2e-pdf-chat.png)
-- **Skenario Gagal / Validasi Ditolak (Judul Kosong & Halaman 0 Ditolak + Notifikasi Hapus Telegram):**
+- **Skenario Gagal / Validasi Ditolak (Validasi Browser Menolak Judul Kosong pada Form dengan Halaman `0` + Notifikasi Hapus Telegram; validasi server `400` dengan objek `errors` diverifikasi pada `tests/monitoring.test.js` dan `tugas/tugas-week12.md`):**
   ![Pengujian E2E Validasi Ditolak](./assets/week15-e2e-validation.png)
 
 ---
@@ -198,7 +203,8 @@ Pengujian beban dijalankan menggunakan script Node.js kustom **`src/scripts/load
     "http_status": { "200": 802 },
     "status_classes": { "2xx": 802, "3xx": 0, "4xx": 0, "5xx": 0 },
     "latency_ms": { "sample_size": 802, "p50": 5.6, "p95": 27.48, "p99": 33.29, "avg": 8.16, "max": 39.89 },
-    "memory_usage_mb": { "rss": 63.06, "heap_used": 11.09, "heap_total": 19.88, "external": 2.6 }
+    "memory_usage_mb": { "rss": 63.06, "heap_used": 11.09, "heap_total": 19.88, "external": 2.6 },
+    "timestamp": "2026-12-28T15:06:47.307Z"
   }
 }
 ```
@@ -225,7 +231,7 @@ Pengujian beban dijalankan menggunakan script Node.js kustom **`src/scripts/load
 ### Analisis dan Kendala yang Ditemukan
 - **Status Pengujian:** Pengujian berjalan **tanpa error** (`800/800` sukses, `0` error `4xx`/`5xx`, `0` timeout).
 - **Performa Endpoint:** Endpoint HTML `/` memiliki latensi sedikit lebih tinggi (`p50 = 34.96 ms`, `RPS = 552.91`) dibandingkan endpoint JSON (`/ready` `p50 = 9.27 ms`, `/api/dokumen` `p50 = 12.85 ms`) karena proses rendering template EJS pada setiap request.
-- **Konsumsi Memori:** Stabil dan efisien (`rss = 63.06 MB`, `heap_used = 11.09 MB`) setelah memproses `802` request berturut-turut.
+- **Konsumsi Memori (Snapshot Awal):** Pada snapshot awal (`uptime 2.79 detik`, client load-test dan server berjalan pada mesin lokal yang sama), penggunaan memori tercatat `rss = 63.06 MB` dan `heap_used = 11.09 MB` setelah `802` request. Catatan akses: endpoint `/health`, `/ready`, dan `/api/metrics` berada di belakang middleware `studentAccess.js` (terbuka di `localhost`, atau memerlukan HTTP Basic Auth bila `STUDENT_USERNAME`/`STUDENT_PASSWORD` diaktifkan).
 - **Kendala Selama Pengujian:** Pada saat `TELEGRAM_BOT_TOKEN` belum diisi di `.env` lokal, server tetap berjalan normal dan mencatat pesan informatif `[Telegram] TELEGRAM_BOT_TOKEN kosong — Telegram Bot tidak diaktifkan.` tanpa mengganggu jalannya aplikasi web maupun pengujian beban.
 
 ---

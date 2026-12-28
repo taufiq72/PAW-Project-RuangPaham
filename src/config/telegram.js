@@ -18,6 +18,16 @@ const TELEGRAM_API_BASE = 'https://api.telegram.org';
  * }} Objek konfigurasi Telegram Bot.
  */
 function getTelegramConfig() {
+  if (process.env.TELEGRAM_DISABLED === 'true') {
+    return {
+      token: '',
+      adminChatId: '',
+      pollingEnabled: false,
+      apiBase: TELEGRAM_API_BASE,
+      timeoutMs: 5000,
+      pollTimeoutSec: 25
+    };
+  }
   const token = (process.env.TELEGRAM_BOT_TOKEN || '').trim();
   const adminChatId = String(process.env.TELEGRAM_CHAT_ID || '').trim();
   const pollingFlag = (process.env.TELEGRAM_POLLING_ENABLED || 'true').trim().toLowerCase();

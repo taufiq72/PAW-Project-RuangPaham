@@ -6,6 +6,7 @@ const path = require('node:path');
 const { chromium } = require('playwright');
 const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'ruangpaham-browser-'));
 process.env.DATABASE_PATH = path.join(directory, 'test.sqlite');
+process.env.TELEGRAM_DISABLED = 'true';
 const app = require('../app');
 const db = require('../config/database');
 const documents = require('../models/documentModel');

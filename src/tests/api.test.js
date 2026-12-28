@@ -6,6 +6,7 @@ const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'ruangpaham-test-'));
 process.env.DATABASE_PATH = path.join(directory, 'test.sqlite');
+process.env.TELEGRAM_DISABLED = 'true';
 const app = require('../app');
 const db = require('../config/database');
 let server, base;

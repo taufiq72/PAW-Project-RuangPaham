@@ -34,8 +34,8 @@
       </div>
       <p id="empty-state" class="p-10 text-center text-gray-400" <%= documents.length ? 'hidden' : '' %>>Belum ada dokumen. Tambahkan materi pertamamu.</p>
       <section id="assistant" aria-labelledby="assistant-title">
-        <div class="chat-heading"><h2 id="assistant-title">Tanya RuangPaham</h2><span>Google Gemini</span></div>
-        <p>Pilih materi PDF berstatus Siap untuk bertanya tentang isinya. Pertanyaan dan teks yang relevan dikirim ke Gemini saat mode Isi PDF digunakan.</p>
+        <div class="chat-heading"><h2 id="assistant-title">Tanya RuangPaham</h2><span><%= aiProvider %></span></div>
+        <p>Pilih materi PDF berstatus Siap untuk bertanya tentang isinya. Pertanyaan dan teks yang relevan dikirim ke <%= aiProvider %> saat mode Isi PDF digunakan.</p>
         <label for="chat-mode">Mode pertanyaan</label>
         <select id="chat-mode"><option value="catalog">Katalog</option><option value="pdf">Isi PDF</option></select>
         <label for="chat-document">Sumber informasi</label>

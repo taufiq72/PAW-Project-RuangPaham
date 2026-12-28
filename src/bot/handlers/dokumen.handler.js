@@ -13,13 +13,25 @@ function handleDokumenCommand() {
     return 'Katalog RuangPaham saat ini kosong (0 dokumen).';
   }
 
-  const lines = docs.slice(0, 20).map((doc, idx) => {
-    const pdfBadge = doc.has_pdf ? ' [PDF]' : '';
-    return `${idx + 1}. #${doc.id} — ${doc.title}\n   ${doc.pages} hlm | Status: ${doc.status}${pdfBadge}`;
-  });
+  const MAX_MESSAGE_LEN = 3800;
+  const header = `DAFTAR DOKUMEN RUANGPAHAM (${docs.length})\n\n`;
+  const lines = [];
+  let totalLen = header.length;
+  let shown = 0;
 
-  const footer = docs.length > 20 ? `\n...dan ${docs.length - 20} dokumen lainnya.` : '';
-  return `DAFTAR DOKUMEN RUANGPAHAM (${docs.length})\n\n${lines.join('\n')}${footer}`;
+  for (const doc of docs.slice(0, 20)) {
+    const safeTitle = doc.title.length > 80 ? `${doc.title.slice(0, 77)}...` : doc.title;
+    const pdfBadge = doc.has_pdf ? ' [PDF]' : '';
+    const line = `${shown + 1}. #${doc.id} — ${safeTitle}\n   ${doc.pages} hlm | Status: ${doc.status}${pdfBadge}`;
+    if (totalLen + line.length + 60 > MAX_MESSAGE_LEN) break;
+    lines.push(line);
+    totalLen += line.length + 1;
+    shown += 1;
+  }
+
+  const remaining = docs.length - shown;
+  const footer = remaining > 0 ? `\n...dan ${remaining} dokumen lainnya.` : '';
+  return `${header}${lines.join('\n')}${footer}`;
 }
 
 /**

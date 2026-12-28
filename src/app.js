@@ -1,7 +1,9 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const envPath = path.join(__dirname, '.env');
-if (fs.existsSync(envPath)) process.loadEnvFile(envPath);
+if (fs.existsSync(envPath) && !process.env.NODE_TEST_CONTEXT && process.env.NODE_ENV !== 'test') {
+  process.loadEnvFile(envPath);
+}
 const express = require('express');
 const logger = require('./middlewares/loggerMiddleware');
 const { sendError } = require('./utils/httpResponse');
