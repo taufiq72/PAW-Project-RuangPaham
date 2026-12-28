@@ -1,9 +1,9 @@
-const DocumentModel = require('../models/documentModel');
+const documentService = require('../services/document.service');
 
 exports.getHomePage = (req, res) => {
-  const docs = DocumentModel.getAllDocuments();
-  res.render('index', { 
+  const docs = documentService.listDocuments();
+  res.render('index', {
     title: 'RuangPaham AI — Asisten Belajar Dokumen',
-    documents: docs 
+    documents: docs
   });
 };
