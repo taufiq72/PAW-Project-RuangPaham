@@ -48,15 +48,29 @@ test('invalid input, malformed JSON, and IDs return appropriate errors', async (
   assert.equal(malformed.status, 400);
   assert.equal((await request('/api/missing')).status, 404);
 });
-test('EJS escapes stored titles and logger includes method, path, timestamp and status', async () => {
+test('EJS escapes stored titles and structured logger includes request_id, method, path, timestamp, status, and response_time_ms', async () => {
   const original = console.log; const logs = []; console.log = (...args) => logs.push(args.join(' '));
   try {
-    const created = await request('/api/dokumen', 'POST', { title: '<script>alert(1)</script>', pages: 1, status: 'Siap' });
+    const res = await fetch(base + '/api/dokumen', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ title: '<script>alert(1)</script>', pages: 1, status: 'Siap' })
+    });
+    assert.ok(res.headers.get('x-request-id'));
+    const created = { status: res.status, data: await res.json() };
     const html = await (await fetch(base + '/')).text();
     assert.ok(html.includes('&lt;script&gt;alert(1)&lt;/script&gt;'));
     assert.ok(!html.includes('<script>alert(1)</script>'));
     await request(`/api/dokumen/${created.data.data.id}`, 'DELETE');
-    assert.ok(logs.some(log => /\[\d{4}-.*\] POST \/api\/dokumen - Status: 201/.test(log)));
+    const parsedLogs = logs.map(line => { try { return JSON.parse(line); } catch { return null; } }).filter(Boolean);
+    assert.ok(parsedLogs.some(log =>
+      typeof log.timestamp === 'string' &&
+      typeof log.request_id === 'string' &&
+      log.method === 'POST' &&
+      log.path === '/api/dokumen' &&
+      log.status === 201 &&
+      typeof log.response_time_ms === 'number'
+    ));
   } finally { console.log = original; }
 });
 test('empty catalog stays empty after reopening database (no unwanted reseed)', () => {
