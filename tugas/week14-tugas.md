@@ -8,15 +8,13 @@
 
 ## 1. Pembuatan Telegram Bot (@BotFather)
 
-Langkah pembuatan bot Telegram yang digunakan oleh aplikasi RuangPaham AI:
-1. Buka Telegram dan cari akun resmi `@BotFather`.
-2. Kirim perintah `/newbot`, lalu tentukan nama tampilan (misalnya `RuangPaham Admin Bot`) dan username berakhiran `bot`.
-3. Simpan token bot yang diberikan `@BotFather` secara lokal ke file `src/.env` (tidak pernah dimasukkan ke source code maupun Git).
-4. Kirim pesan `/start` ke bot yang telah dibuat, lalu ambil `chat_id` admin melalui `@userinfobot` atau endpoint `getUpdates`.
+Bot Telegram untuk RuangPaham AI dibuat melalui layanan resmi `@BotFather`:
+- **Nama Bot:** `RuangPaham`
+- **Username Bot:** `@RuangPahambot` (`https://t.me/RuangPahambot`)
+- **Penyimpanan Token:** Disimpan secara lokal pada `src/.env` (`TELEGRAM_BOT_TOKEN`) dan tidak pernah diunggah ke GitHub.
 
-> **Catatan Screenshot BotFather:** Tambahkan tangkapan layar pembuatan bot dari `@BotFather` (dengan token yang disensor/diblur) pada baris berikut sebelum pengumpulan final apabila akun bot baru dibuat di perangkat Telegram lokal:
->
-> `<!-- Ganti dengan screenshot @BotFather (sensor token) -->`
+### Screenshot Pembuatan Bot (@BotFather — Token Disensor)
+![Pembuatan Bot RuangPaham melalui @BotFather](./assets/week14-botfather.png)
 
 ---
 
