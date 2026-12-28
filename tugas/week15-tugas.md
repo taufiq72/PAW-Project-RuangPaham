@@ -158,8 +158,8 @@ Skenario E2E yang dijalankan terhadap server lokal (`http://localhost:3000`) dan
 3. **Skenario Gagal / Validasi Ditolak:** Mengirim dokumen dengan judul kosong & halaman negatif (`400 Bad Request` dengan rincian field error), mengakses ID yang tidak ada (`GET /api/dokumen/999999` -> `404 Not Found`), dan mengirim prompt injection ke AI Chat (ditolak guardrail).
 4. Memeriksa endpoint monitoring `GET /health`, `GET /ready`, dan `GET /api/metrics` serta memeriksa log JSON pada terminal server.
 
-> **Tautan Video Screen Recording E2E (YouTube / Google Drive):**  
-> `[Isi tautan YouTube / Google Drive screen recording E2E di sini sebelum pengumpulan final]`
+**Tautan Video Screen Recording E2E (Google Drive):**  
+https://drive.google.com/file/d/1utFBfKI6I4PPsi-GjCRD89SJgWTAYeZ2/view?usp=sharing
 
 ---
 
