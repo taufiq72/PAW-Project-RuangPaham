@@ -24,9 +24,17 @@ app.use((error, req, res, next) => {
 if (require.main === module) {
   const port = process.env.PORT || 3000;
   const host = process.env.HOST || 'localhost';
+  const { startBot, stopBot } = require('./bot/bot');
   app.listen(port, host, () => {
     console.log(`Server RuangPaham AI berjalan di http://${host}:${port}`);
     void require('./services/pdfIndex.service').processPending();
+    startBot();
   });
+  for (const signal of ['SIGINT', 'SIGTERM']) {
+    process.on(signal, () => {
+      stopBot();
+      process.exit(0);
+    });
+  }
 }
 module.exports = app;
