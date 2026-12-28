@@ -142,6 +142,12 @@ Pengujian ulang dilakukan setiap selesai sesi refactoring menggunakan `npm test`
 
 **Total Hasil:** **20/20 test PASS, 0 FAIL.** Tidak ditemukan regresi fungsional setelah kedua sesi refactoring.
 
+### Bukti Pengujian Manual E2E (Browser & Notifikasi Live)
+- **Skenario Berhasil (Upload PDF, Edit, dan Tanya Isi PDF dengan Rujukan Halaman):**
+  ![Pengujian E2E Mode Isi PDF](./assets/week15-e2e-pdf-chat.png)
+- **Skenario Gagal / Validasi Ditolak (Judul Kosong & Halaman 0 Ditolak + Notifikasi Hapus Telegram):**
+  ![Pengujian E2E Validasi Ditolak](./assets/week15-e2e-validation.png)
+
 ---
 
 ## 5. Link Video End-to-End Testing
