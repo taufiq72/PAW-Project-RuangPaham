@@ -94,9 +94,19 @@ Jika `chat_id` pengirim tidak cocok dengan `TELEGRAM_CHAT_ID`, bot menolak perin
 - Guard `pollingActive` memastikan hanya ada **satu proses polling aktif** dalam satu instance aplikasi (mencegah error `409 Conflict`).
 - Saat `SIGINT`/`SIGTERM` diterima, `stopBot()` menghentikan timer polling secara bersih.
 
-> **Catatan Screenshot Notifikasi & Command Live:** Setelah mengisi `TELEGRAM_BOT_TOKEN` dan `TELEGRAM_CHAT_ID` pada `src/.env` lokal dan menjalankan `npm start`, lampirkan tangkapan layar aplikasi Telegram yang menunjukkan notifikasi otomatis dokumen baru serta balasan `/start`, `/dokumen`, `/status`, dan `/detail 1`:
->
-> `<!-- Ganti dengan screenshot notifikasi Telegram & balasan bot command -->`
+### Screenshot Pengujian Live (Aplikasi Web & Bot Telegram `@RuangPahambot`)
+
+**1. Proses Bisnis pada Aplikasi Web (`http://localhost:3000` — Dokumen `#4` Tersimpan ke SQLite):**
+![Katalog Web RuangPaham AI dengan Dokumen Baru](./assets/week14-web-dokumen.png)
+
+**2. Notifikasi Otomatis & Respons Perintah Bot (`/start`, `/dokumen`, `/status`, `/detail4`, `/detail 4`):**
+![Notifikasi Otomatis dan Bot Command RuangPaham di Telegram](./assets/week14-telegram-live.png)
+
+Pengujian live terhadap `@RuangPahambot` menunjukkan:
+- Penambahan dokumen `#4` (`Modul 4 - Integrasi Telegram Bot.pdf`, `18 halaman`, status `Siap`) langsung memicu notifikasi `DOKUMEN BARU — RUANGPAHAM AI` ke admin.
+- Perintah `/dokumen` mengembalikan daftar 4 dokumen aktual dari SQLite.
+- Perintah `/status` mengembalikan statistik nyata (`Database: Connected (SQLite)`, `Total Dokumen: 4`, `Siap: 3`, `Diproses: 1`, `Total Halaman: 165 halaman`).
+- Perintah tidak valid `/detail4` ditolak dengan pesan bantuan, sedangkan `/detail 4` menampilkan detail lengkap dokumen `#4` beserta timestamp `updated_at`.
 
 ---
 
