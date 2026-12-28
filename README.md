@@ -126,7 +126,7 @@ DATABASE_PATH=./data/ruangpaham.sqlite
 
 AI_PROVIDER=deepseek
 DEEPSEEK_API_KEY=GANTI_DENGAN_KEY_BARU_ANDA
-DEEPSEEK_MODEL=deepseek-flash
+DEEPSEEK_MODEL=deepseek-chat
 
 GEMINI_API_KEY=
 GEMINI_MODEL=gemini-3.5-flash-lite
